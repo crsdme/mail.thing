@@ -4,7 +4,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BackendDir = Join-Path $Root "backend"
 $FrontendDir = Join-Path $Root "frontend"
 
-Write-Host "=== CustomerFilter Launcher ===" -ForegroundColor Cyan
+Write-Host "=== mail.thing Launcher ===" -ForegroundColor Cyan
 
 # 1. Setup backend venv if needed
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"

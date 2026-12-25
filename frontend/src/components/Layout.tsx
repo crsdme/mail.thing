@@ -45,7 +45,7 @@ export function Layout({ activeTab, onSelectTab, children }: LayoutProps) {
           </div>
           <div>
             <div className="text-sm font-bold tracking-tight text-slate-900">
-              CustomerFilter
+              mail.thing
             </div>
             <div className="text-[11px] text-slate-500">
               Сегментация для рассылок

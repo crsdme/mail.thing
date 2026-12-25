@@ -1,57 +1,50 @@
-# CustomerFilter
+# mail.thing
 
-Лёгкий и быстрый инструмент для импорта баз клиентов (CSV, 100 000+ строк), дедупликации по email, динамической сегментации и формирования адресных книг для email-рассылок.
+Лёгкий и быстрый локальный инструмент для чистки, сегментации и подготовки баз клиентов (100 000+ контактов) для email-рассылок с интеграцией **SendPulse REST API**.
+
+## Возможности
+
+- **Быстрый CSV-импорт (100 000 строк за ~1 сек)** — автоопределение кодировки (`UTF-8`, `UTF-8 BOM`, `CP1251`) и разделителя (`,`, `;`, `Tab`), предпросмотр, авто-маппинг колонок, дедупликация по email и режимы обновления (`Обновлять изменившиеся поля` / `Только дополнять пустые`).
+- **Рейтинг (0–5★), мульти-теги и дата добавления** — можно задавать рейтинг и сразу несколько тегов на весь импортируемый файл (включая опцию сброса тега у остальных для синхронизации `active`), а также массово управлять тегами в базе.
+- **Автоматическая валидация email** — находит опечатки доменов (`gmail.con`, `ukr.ner`, 1-символьные опечатки популярных почтовиков), кириллицу в адресе, ошибки синтаксиса и битые TLD.
+- **Белый список доменов** — отправляйте только на проверенные почтовые домены (`gmail.com`, `ukr.net`, `icloud.com`, `i.ua` и т.д.), автоматически отсекая фейковые и нежелательные домены во всех сегментах.
+- **Динамические сегменты и Адресные книги** — визуальный конструктор фильтров (`И` / `ИЛИ`), наполнение адресных книг по приоритету с функцией **«Добить книгу до лимита N»** (сортировка по рейтингу, дате или случайно), экспорт в `CSV` и `TXT`.
+- **SendPulse REST API** — синхронизация контактов и статусов (`Active`, `Unsubscribed`, `Bounced` и др.) с прогресс-баром и живым логом, а также выгрузка собранной адресной книги обратно в SendPulse в 1 клик.
+- **Бэкап и перенос данных** — скачивание и восстановление SQLite-бэкапа `.db` (API-ключи автоматически вырезаются из экспорта).
 
 ## Архитектура
-
-Проект разделён на независимый **Backend** (слоистая архитектура) и **Frontend** (SPA):
 
 ```
 backend/
   app/
-    core/            # Конфигурация, SQLite WAL + PRAGMA, Composition Root (DI)
-    domain/          # Доменные модели и исключения
+    core/            # Конфигурация, SQLite WAL + миграции, DI-контейнер
+    domain/          # Модели, исключения, валидатор email
     infrastructure/
       parsers/       # Strategy Pattern (BaseFileParser, CsvFileParser, ParserRegistry)
-                     # Легко расширяется под .xlsx и .sql без правки бизнес-логики
-      repositories/  # Изолированные SQL-репозитории (File, Customer, Segment, AddressBook)
-      storage.py     # Файловое хранилище загрузок
-    services/        # Бизнес-логика (ImportService, FilterBuilder, Customer/Segment/AddressBook/Stats)
-    api/v1/          # Тонкие FastAPI-роутеры + Pydantic-схемы
-  tests/             # Автотесты и бенчмарк импорта 100 000 строк
+      integrations/  # SendPulse REST API клиент
+      repositories/  # Изолированные SQL-репозитории
+      storage.py     # Хранилище загруженных файлов
+    services/        # Import, Customer, FilterBuilder, Segment, AddressBook, DomainRule, SendPulse, Backup
+    api/v1/          # FastAPI-роутеры + Pydantic-схемы
+  tests/             # Pytest-тесты и бенчмарк на 100 000 строк
 
 frontend/
   src/
-    api/             # Типизированный HTTP-клиент
-    types/           # Общие TypeScript-интерфейсы
-    components/      # Layout, FilterBuilderPanel, Modal
-    pages/           # Dashboard, Files & Import, Customers, Segments, AddressBooks
+    api/             # Типизированный API-клиент
+    components/ui/   # shadcn/ui (Radix Select, Checkbox, Dialog, Button, Input, Badge)
+    pages/           # Обзор, Файлы и импорт, База клиентов, Сегменты, Адресные книги, Домены, SendPulse API
 ```
 
-## Быстрый запуск (одной командой)
+## Быстрый запуск (Windows)
 
 ```powershell
 .\start.ps1
 ```
 
-- Frontend: `http://localhost:5173`
-- Backend API & Swagger: `http://127.0.0.1:8000/docs`
+- Интерфейс: `http://localhost:5173`
+- API / Swagger: `http://127.0.0.1:8000/docs`
 
-## Ручной запуск
-
-**Backend:**
-```powershell
-cd backend
-.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
-```
-
-**Frontend:**
-```powershell
-cd frontend
-npm run dev
-```
-
-## Тесты и бенчмарк (100 000 строк)
+## Тесты
 
 ```powershell
 cd backend
